@@ -1,0 +1,24 @@
+server:
+  port: ${SERVER_PORT:8087}
+
+spring:
+  application:
+    name: build-verifier-service
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      type: w3c
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+
+verifier:
+  default-timeout-seconds: 120
+  max-tail-lines: 80
+  allowed-workspace-roots: ${VERIFIER_ALLOWED_ROOTS:/workspaces,/tmp}

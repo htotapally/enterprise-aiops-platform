@@ -1,0 +1,33 @@
+server:
+  port: ${SERVER_PORT:8088}
+
+spring:
+  application:
+    name: incident-triage-agent
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://host.docker.internal:5433/microservice_metrics}
+    username: ${POSTGRES_USER:metrics_writer}
+    password: ${POSTGRES_PASSWORD:writer_pass}
+    driver-class-name: org.postgresql.Driver
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      type: w3c
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://docker.internal}
+
+planner:
+  public-base-url: ${PLANNER_PUBLIC_BASE_URL:http://incident-triage-agent:8088}
+  allowed-roots: ${PLANNER_ALLOWED_ROOTS:/repos,/workspaces,/tmp}
+  bifrost:
+    base-url: ${BIFROST_BASE_URL:http://host.docker.internal:18080}
+    # Use 14b-cpu or 32b-cpu on nimo (or frontier model configured in Bifrost) for planning
+    model: ${PLANNER_MODEL:nimo/qwen2.5-coder-14b-cpu:latest}
+    timeout-seconds: ${PLANNER_TIMEOUT_SECONDS:600}
+  transformer:
+    a2a-url: ${TRANSFORMER_A2A_URL:http://ast-code-transformer-agent:8080/a2a}
+    timeout-seconds: ${TRANSFORMER_TIMEOUT_SECONDS:1800}
