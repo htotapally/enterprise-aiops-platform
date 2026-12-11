@@ -1,0 +1,16 @@
+Run this command in PowerShell to view the full rule text and metadata for all rules in planner_rule_catalog inside your metrics-postgres container:
+powershell
+# View all rules (including full rule_text) ordered by priority
+docker exec -it metrics-postgres psql -U metrics_admin -d microservice_metrics -c "SELECT rule_code, stack_tag, priority, source, enabled, rule_text FROM planner_rule_catalog ORDER BY priority;"
+Use code with caution.
+
+Useful Filtered Queries
+
+• View only your newly seeded NPE / Java record rules (PLAN-12 to PLAN-15):powershell
+docker exec -it metrics-postgres psql -U metrics_admin -d microservice_metrics -c "SELECT rule_code, priority, rule_text FROM planner_rule_catalog WHERE rule_code IN ('PLAN-12', 'PLAN-13', 'PLAN-14', 'PLAN-15') ORDER BY priority;"
+Use code with caution.
+• View only auto-learned rules distilled by RuleDistillationService:powershell
+docker exec -it metrics-postgres psql -U metrics_admin -d microservice_metrics -c "SELECT rule_code, priority, observation_count, rule_text FROM planner_rule_catalog WHERE source = 'AUTO_LEARNED' ORDER BY updated_at DESC;"
+Use code with caution.
+• Open an interactive psql shell (type \q to exit):powershell
+docker exec -it metrics-postgres psql -U metrics_admin -d microservice_metrics

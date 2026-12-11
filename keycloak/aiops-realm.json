@@ -1,0 +1,172 @@
+{
+  "realm": "aiops",
+  "enabled": true,
+  "displayName": "Enterprise AIOps Governance",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 3600,
+  "roles": {
+    "realm": [
+      {
+        "name": "aiops-admin",
+        "description": "Full platform administration, policy overrides, and workflow resets"
+      },
+      {
+        "name": "aiops-operator",
+        "description": "Trigger, inspect, and approve remediation workflows"
+      },
+      {
+        "name": "aiops-viewer",
+        "description": "Read-only access to workflows, audit logs, and traces"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "aiops-console",
+      "name": "AIOps Web Console & Temporal UI",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:8233/*",
+        "http://localhost:8089/*",
+        "http://localhost:3001/*",
+        "http://localhost:8000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8233",
+        "http://localhost:8089",
+        "http://localhost:3001",
+        "http://localhost:8000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "aiops-incident-ingress",
+      "name": "Kafka Incident Ingress Worker",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "secret": "ingress-secret-change-me"
+    },
+    {
+      "clientId": "aiops-governance-coordinator",
+      "name": "Governance Coordinator Control Plane",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "secret": "coordinator-secret-change-me"
+    },
+    {
+      "clientId": "incident-triage-agent",
+      "name": "Incident Triage & Planner Agent",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "secret": "triage-secret-change-me"
+    },
+    {
+      "clientId": "ast-code-transformer-agent",
+      "name": "AST Code Transformer Agent",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "secret": "transformer-secret-change-me"
+    },
+    {
+      "clientId": "build-verifier-service",
+      "name": "Build Verifier MCP Service",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "secret": "verifier-secret-change-me"
+    }
+  ],
+  "users": [
+    {
+      "username": "aiops-admin",
+      "email": "admin@aiops.local",
+      "emailVerified": true,
+      "firstName": "AIOps",
+      "lastName": "Admin",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Admin@12345",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["aiops-admin", "aiops-operator", "aiops-viewer"]
+    },
+    {
+      "username": "aiops-operator",
+      "email": "operator@aiops.local",
+      "emailVerified": true,
+      "firstName": "AIOps",
+      "lastName": "Operator",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Operator@12345",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["aiops-operator", "aiops-viewer"]
+    },
+    {
+      "username": "service-account-aiops-incident-ingress",
+      "enabled": true,
+      "serviceAccountClientId": "aiops-incident-ingress",
+      "realmRoles": ["aiops-operator"]
+    },
+    {
+      "username": "service-account-aiops-governance-coordinator",
+      "enabled": true,
+      "serviceAccountClientId": "aiops-governance-coordinator",
+      "realmRoles": ["aiops-admin"]
+    },
+    {
+      "username": "service-account-incident-triage-agent",
+      "enabled": true,
+      "serviceAccountClientId": "incident-triage-agent",
+      "realmRoles": ["aiops-operator"]
+    },
+    {
+      "username": "service-account-ast-code-transformer-agent",
+      "enabled": true,
+      "serviceAccountClientId": "ast-code-transformer-agent",
+      "realmRoles": ["aiops-operator"]
+    },
+    {
+      "username": "service-account-build-verifier-service",
+      "enabled": true,
+      "serviceAccountClientId": "build-verifier-service",
+      "realmRoles": ["aiops-operator"]
+    }
+  ]
+}

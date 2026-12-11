@@ -1,0 +1,25 @@
+{
+  "workspaceMapping": {
+    "verifierRootPrefix": "/workspaces",
+    "repoRootPrefix": "/repos"
+  },
+  "agents": {
+    "verifier": {
+      "protocol": "MCP",
+      "baseUrl": "http://build-verifier-service:8082",
+      "endpoint": "/mcp",
+      "toolName": "verify_maven_build"
+    },
+    "planner": {
+      "protocol": "A2A",
+      "baseUrl": "http://incident-triage-agent:8088",
+      "endpoint": "/a2a",
+      "observationsPath": "/api/planner/observations"
+    },
+    "transformer": {
+      "protocol": "A2A",
+      "baseUrl": "http://ast-code-transformer-agent:8080",
+      "endpoint": "/a2a"
+    }
+  }
+}

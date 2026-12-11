@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Stage 1: Build aiops-contracts + build-verifier-service using Maven & JDK 21
 # ==============================================================================
 FROM maven:3.9.9-eclipse-temurin-21 AS builder
@@ -9,6 +9,8 @@ WORKDIR /build
 COPY pom.xml ./
 COPY aiops-contracts/pom.xml aiops-contracts/pom.xml
 COPY build-verifier-service/pom.xml build-verifier-service/pom.xml
+COPY incident-triage-agent/pom.xml incident-triage-agent/pom.xml
+COPY aiops-governance-coordinator/pom.xml aiops-governance-coordinator/pom.xml
 
 # Pre-fetch dependencies
 RUN mvn -B -pl build-verifier-service -am dependency:go-offline
@@ -47,3 +49,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD curl -fsS http://localhost:8082/actuator/health || exit 1
 
 ENTRYPOINT ["java", "-jar", "/app/build-verifier-service.jar"]
+

@@ -1,12 +1,12 @@
-// aiops-governance-orchestrator/src/main/java/com/enterprise/aiops/orchestrator/client/DownstreamAgentClients.java
 package com.enterprise.aiops.orchestrator.client;
 
+import com.enterprise.aiops.orchestrator.config.AgentRegistry;
+import com.enterprise.aiops.orchestrator.config.AgentRegistry.AgentDescriptor;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.opentelemetry.api.trace.Span;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -23,30 +23,15 @@ public class DownstreamAgentClients {
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
-    private final String verifierMcpUrl;
-    private final String plannerA2aUrl;
-    private final String plannerBaseUrl;
-    private final String transformerA2aUrl;
-    private final String verifierRootPrefix;
-    private final String repoRootPrefix;
+    private final AgentRegistry registry;
 
     public DownstreamAgentClients(
             RestClient instrumentedRestClient,
             ObjectMapper objectMapper,
-            @Value("${orchestrator.agents.verifier-mcp-url:http://build-verifier-service:8082/mcp}") String verifierMcpUrl,
-            @Value("${orchestrator.agents.planner-a2a-url:http://incident-triage-agent:8088/a2a}") String plannerA2aUrl,
-            @Value("${orchestrator.agents.planner-base-url:http://incident-triage-agent:8088}") String plannerBaseUrl,
-            @Value("${orchestrator.agents.transformer-a2a-url:http://ast-code-transformer-agent:8080/a2a}") String transformerA2aUrl,
-            @Value("${orchestrator.agents.verifier-root-prefix:/workspaces}") String verifierRootPrefix,
-            @Value("${orchestrator.agents.repo-root-prefix:/repos}") String repoRootPrefix) {
+            AgentRegistry registry) {
         this.restClient = instrumentedRestClient;
         this.objectMapper = objectMapper;
-        this.verifierMcpUrl = verifierMcpUrl;
-        this.plannerA2aUrl = plannerA2aUrl;
-        this.plannerBaseUrl = plannerBaseUrl;
-        this.transformerA2aUrl = transformerA2aUrl;
-        this.verifierRootPrefix = verifierRootPrefix;
-        this.repoRootPrefix = repoRootPrefix;
+        this.registry = registry;
     }
 
     public record GateOutcome(boolean passed, String goal, String workspacePath, String diagnostics) {}
@@ -55,16 +40,24 @@ public class DownstreamAgentClients {
      * Calls Agent #1 (build-verifier-service) over MCP.
      */
     public GateOutcome callBuildVerifier(String repoDir, String goal) {
+        String repoRootPrefix = registry.workspaceMapping().repoRootPrefix();
+        String verifierRootPrefix = registry.workspaceMapping().verifierRootPrefix();
+        AgentDescriptor verifier = registry.requireAgent("verifier");
+
         String workspacePath = repoDir.startsWith(repoRootPrefix)
                 ? verifierRootPrefix + repoDir.substring(repoRootPrefix.length())
                 : repoDir;
+
+        String toolName = (verifier.toolName() != null && !verifier.toolName().isBlank())
+                ? verifier.toolName()
+                : "verify_maven_build";
 
         Map<String, Object> mcpBody = Map.of(
                 "jsonrpc", "2.0",
                 "id", "ver-" + UUID.randomUUID().toString().substring(0, 8),
                 "method", "tools/call",
                 "params", Map.of(
-                        "name", "verify_maven_build",
+                        "name", toolName,
                         "arguments", Map.of(
                                 "workspacePath", workspacePath,
                                 "goal", goal
@@ -77,7 +70,7 @@ public class DownstreamAgentClients {
 
         try {
             String raw = restClient.post()
-                    .uri(verifierMcpUrl)
+                    .uri(verifier.resolvedUrl("/mcp"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(mcpBody)
                     .retrieve()
@@ -85,7 +78,6 @@ public class DownstreamAgentClients {
 
             JsonNode root = objectMapper.readTree(raw);
             JsonNode result = root.path("result");
-            boolean isError = result.path("isError").asBoolean(false);
             String text = result.path("content").path(0).path("text").asText(raw);
 
             boolean passed = false;
@@ -106,6 +98,8 @@ public class DownstreamAgentClients {
      * Calls Agent #3 (incident-triage-agent) over A2A v1.0 with execute=false to synthesize the RefactorPlan.
      */
     public JsonNode callPlannerAgent(String runId, String repoDir, String goal, String targetSourcePath) throws Exception {
+        AgentDescriptor planner = registry.requireAgent("planner");
+
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("repoDir", repoDir);
         data.put("goal", goal);
@@ -131,7 +125,7 @@ public class DownstreamAgentClients {
                 Span.current().getSpanContext().getTraceId());
 
         String raw = restClient.post()
-                .uri(plannerA2aUrl)
+                .uri(planner.resolvedUrl("/a2a"))
                 .header("A2A-Version", "1.0")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(a2aReq)
@@ -151,7 +145,7 @@ public class DownstreamAgentClients {
         if ("TASK_STATE_FAILED".equals(state) || planNode.isMissingNode() || planNode.isNull() || planNode.path("steps").isEmpty()) {
             throw new IllegalStateException("Planner agent returned failed/empty plan (state=" + state + "): " + raw);
         }
-        
+
         return planNode;
     }
 
@@ -159,6 +153,8 @@ public class DownstreamAgentClients {
      * Calls Agent #2 (ast-code-transformer-agent) over A2A v1.0 with the synthesized RefactorPlan.
      */
     public JsonNode callTransformerAgent(String runId, JsonNode refactorPlan) throws Exception {
+        AgentDescriptor transformer = registry.requireAgent("transformer");
+
         Map<String, Object> a2aReq = Map.of(
                 "jsonrpc", "2.0",
                 "id", "exec-" + runId,
@@ -176,7 +172,7 @@ public class DownstreamAgentClients {
                 Span.current().getSpanContext().getTraceId());
 
         String raw = restClient.post()
-                .uri(transformerA2aUrl)
+                .uri(transformer.resolvedUrl("/a2a"))
                 .header("A2A-Version", "1.0")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(a2aReq)
@@ -185,17 +181,23 @@ public class DownstreamAgentClients {
 
         return objectMapper.readTree(raw);
     }
-    
+
     public JsonNode recordFailureObservation(String repoDir, String goal, String diagnostics) {
+        AgentDescriptor planner = registry.requireAgent("planner");
+        String obsPath = (planner.observationsPath() != null && !planner.observationsPath().isBlank())
+                ? planner.observationsPath()
+                : "/api/planner/observations";
+
         try {
             Map<String, Object> body = Map.of(
                     "repoDir", repoDir,
                     "goal", goal,
                     "diagnostics", diagnostics
             );
-            log.info("[AGENT-3][LEARN] Sending failure observation to {}/api/planner/observations", plannerBaseUrl);
+            String obsUrl = planner.normalizedBaseUrl() + obsPath;
+            log.info("[AGENT-3][LEARN] Sending failure observation to {}", obsUrl);
             String raw = restClient.post()
-                    .uri(plannerBaseUrl + "/api/planner/observations")
+                    .uri(obsUrl)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
@@ -206,5 +208,4 @@ public class DownstreamAgentClients {
             return objectMapper.createObjectNode().put("error", e.getMessage());
         }
     }
-    
 }

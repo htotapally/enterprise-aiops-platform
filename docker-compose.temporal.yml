@@ -1,0 +1,48 @@
+﻿services:
+  aiops-temporal:
+    image: temporalio/temporal:latest
+    container_name: aiops-temporal
+    user: "0:0"
+    command:
+      - server
+      - start-dev
+      - --ip=0.0.0.0
+      - --ui-port=8081
+      - --db-filename=/data/temporal.db
+    ports:
+      - "7233:7233"
+    volumes:
+      - aiops-temporal-data:/data
+    networks:
+      - aiops-governance-orchestrator_default
+    restart: unless-stopped
+
+  aiops-temporal-ui:
+    image: temporalio/ui:latest
+    container_name: aiops-temporal-ui
+    depends_on:
+      - aiops-temporal
+    ports:
+      - "8233:8080"
+    extra_hosts:
+      - "localhost:host-gateway"
+    environment:
+      TEMPORAL_ADDRESS: aiops-temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://localhost:8233
+      TEMPORAL_AUTH_ENABLED: "true"
+      TEMPORAL_AUTH_TYPE: oidc
+      TEMPORAL_AUTH_PROVIDER_URL: http://localhost:8180/realms/aiops
+      TEMPORAL_AUTH_CLIENT_ID: aiops-console
+      TEMPORAL_AUTH_CLIENT_SECRET: console-secret-change-me
+      TEMPORAL_AUTH_CALLBACK_URL: http://localhost:8233/auth/sso/callback
+      TEMPORAL_AUTH_SCOPES: openid,profile,email
+    networks:
+      - aiops-governance-orchestrator_default
+    restart: unless-stopped
+
+volumes:
+  aiops-temporal-data:
+
+networks:
+  aiops-governance-orchestrator_default:
+    external: true

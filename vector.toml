@@ -1,0 +1,22 @@
+[sources.spring_json_logs]
+type = "file"
+include = ["/var/log/spring-app/*.json.log"]
+read_from = "end"
+
+[transforms.parse_and_filter_exceptions]
+type = "remap"
+inputs = ["spring_json_logs"]
+source = '''
+  . = parse_json!(.message)
+  if .level != "ERROR" || !exists(.stack_trace) || .stack_trace == "" {
+    abort
+  }
+'''
+
+[sinks.kafka_exceptions]
+type = "kafka"
+inputs = ["parse_and_filter_exceptions"]
+bootstrap_servers = "aiops-kafka:29092"
+topic = "prod.app.exceptions"
+key_field = "service_name"
+encoding.codec = "json"

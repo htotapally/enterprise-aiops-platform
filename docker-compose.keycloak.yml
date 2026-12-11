@@ -1,0 +1,33 @@
+﻿services:
+  aiops-keycloak:
+    image: quay.io/keycloak/keycloak:26.1.0
+    container_name: aiops-keycloak
+    command:
+      - start-dev
+      - --import-realm
+      - --http-port=8080
+      - --hostname=http://localhost:8180
+      - --hostname-strict=false
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin_change_me
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/aiops-realm.json:/opt/keycloak/data/import/aiops-realm.json:ro
+      - aiops-keycloak-data:/opt/keycloak/data
+    networks:
+      - aiops-governance-orchestrator_default
+      - mcp_default
+    restart: unless-stopped
+
+volumes:
+  aiops-keycloak-data:
+
+networks:
+  aiops-governance-orchestrator_default:
+    external: true
+  mcp_default:
+    external: true

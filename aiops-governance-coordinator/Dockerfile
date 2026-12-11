@@ -22,6 +22,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY --from=builder /build/aiops-governance-coordinator/target/aiops-governance-coordinator-*.jar /app/aiops-governance-coordinator.jar
+COPY aiops-governance-coordinator/config /app/config
 
 EXPOSE 8089
 

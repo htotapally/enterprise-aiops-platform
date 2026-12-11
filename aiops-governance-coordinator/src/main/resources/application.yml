@@ -9,6 +9,31 @@ spring:
     username: ${POSTGRES_USER:metrics_writer}
     password: ${POSTGRES_PASSWORD:writer_pass}
     driver-class-name: org.postgresql.Driver
+  temporal:
+    namespace: default
+    connection:
+      target: ${TEMPORAL_TARGET:aiops-temporal:7233}
+    workers-auto-discovery:
+      workflow-packages:
+        - com.enterprise.aiops
+    workers:
+      - task-queue: aiops-remediation-queue
+        activity-beans: remediationActivitiesImpl
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://aiops-keycloak:8080/realms/aiops/protocol/openid-connect/certs}
+      client:
+        registration:
+          keycloak-m2m:
+            provider: keycloak
+            client-id: ${KEYCLOAK_CLIENT_ID:aiops-governance-coordinator}
+            client-secret: ${KEYCLOAK_CLIENT_SECRET:coordinator-secret-change-me}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://aiops-keycloak:8080/realms/aiops/protocol/openid-connect/token}
 
 otel:
   service:

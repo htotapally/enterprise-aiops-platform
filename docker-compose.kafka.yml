@@ -1,0 +1,67 @@
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: aiops-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:29092,CONTROLLER://:9093,PLAINTEXT_HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://aiops-kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@aiops-kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - default
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  vector:
+    image: timberio/vector:0.43.1-alpine
+    container_name: aiops-vector-shipper
+    command: ["--config", "/etc/vector/vector.toml"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - default
+    volumes:
+      - ./vector.toml:/etc/vector/vector.toml:ro
+      - C:/Users/htota/mcp/spring-di-refactor-slice/logs:/var/log/spring-app:ro
+
+  incident-ingress:
+    build:
+      context: ./incident-ingress-worker
+    container_name: aiops-incident-ingress
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - default
+      - aiops-governance-orchestrator_default
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      KAFKA_BOOTSTRAP: aiops-kafka:29092
+      KAFKA_TOPIC: prod.app.exceptions
+      CONSUMER_GROUP: aiops-incident-ingress-group
+      PG_DSN: postgresql://metrics_admin:metrics_pass@host.docker.internal:5433/microservice_metrics
+      COORDINATOR_URL: http://aiops-governance-coordinator:8089/api/governance/execute
+      POLICY_PROFILE: strict-prod
+      SERVICE_REPO_MAP: '{"spring-di-refactor-slice": "/repos/spring-di-refactor-slice"}'
+    restart: unless-stopped
+
+networks:
+  default:
+  aiops-governance-orchestrator_default:
+    external: true

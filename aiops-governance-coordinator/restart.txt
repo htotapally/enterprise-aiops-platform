@@ -1,0 +1,36 @@
+# 1. Disable conflicting PLAN-09 rule in planner_rule_catalog (PLAN-DTO-01 stays active)
+docker exec -i metrics-postgres psql -U metrics_admin -d microservice_metrics -c "UPDATE public.planner_rule_catalog SET enabled = false, updated_at = NOW() WHERE rule_code = 'PLAN-09';"
+
+# 2. Wipe and recreate aiops-temporal on a clean SQLite volume
+cd C:\Users\htota\mcp\enterprise-aiops-platform
+docker compose -p aiops-temporal -f docker-compose.temporal.yml down -v
+docker compose -p aiops-temporal -f docker-compose.temporal.yml up -d
+
+# 3. Restart coordinator and ingress so their Temporal gRPC connections bind cleanly to the fresh server
+docker restart aiops-governance-coordinator aiops-incident-ingress
+
+# 4. Reset spring-di-refactor-slice back to untouched legacymess code
+cd C:\Users\htota\mcp\spring-di-refactor-slice
+git checkout -- .
+git clean -fd
+
+# 5. Clear prior deduplication rows in PostgreSQL
+docker exec -i metrics-postgres psql -U metrics_admin -d microservice_metrics -c "DELETE FROM public.triage_incidents WHERE service_name = 'spring-di-refactor-slice';"
+
+# 6. Wait 12 seconds for Spring Boot + Temporal pollers to finish starting
+Start-Sleep -Seconds 12
+
+# 7. Recreate logs folder and append the authentic LegacyOrderReportService error (UTF-8 without BOM)
+New-Item -ItemType Directory -Force -Path "C:\Users\htota\mcp\spring-di-refactor-slice\logs" | Out-Null
+$logEntry = @{
+    timestamp    = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+    level        = "ERROR"
+    service_name = "spring-di-refactor-slice"
+    logger       = "com.example.demo.legacy.LegacyOrderReportService"
+    message      = "Legacy JDBC query execution failed in LegacyOrderReportService"
+    stack_trace  = "java.sql.SQLException: No suitable driver found for jdbc:postgresql://legacy-db:5432/orders`n`tat java.sql/java.sql.DriverManager.getConnection(DriverManager.java:708)`n`tat com.example.demo.legacy.LegacyOrderReportService.executeRawQuery(LegacyOrderReportService.java:26)`n`tat com.example.demo.legacy.LegacyOrderReportService.getOrdersByRegion(LegacyOrderReportService.java:39)"
+} | ConvertTo-Json -Compress
+$utf8NoBom = New-Object System.Text.UTF8Encoding $false
+[System.IO.File]::AppendAllText("C:\Users\htota\mcp\spring-di-refactor-slice\logs\app.json.log", "$logEntry`n", $utf8NoBom)
+
+Write-Host "Clean-slate reset complete and LegacyOrderReportService incident fired!"
