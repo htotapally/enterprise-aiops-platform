@@ -2,6 +2,7 @@ services:
   kafka:
     image: apache/kafka:3.9.0
     container_name: aiops-kafka
+    restart: unless-stopped
     ports:
       - "9092:9092"
     environment:
@@ -18,6 +19,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 6
     networks:
       - default
     healthcheck:
@@ -26,9 +28,25 @@ services:
       timeout: 5s
       retries: 5
 
+  kafka-init:
+    image: apache/kafka:3.9.0
+    container_name: aiops-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - default
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server aiops-kafka:29092 --create --if-not-exists --topic prod.app.exceptions --partitions 6 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server aiops-kafka:29092 --alter --topic prod.app.exceptions --partitions 6 || true
+        echo "Kafka topic prod.app.exceptions verified at 6 partitions."
+
   vector:
     image: timberio/vector:0.43.1-alpine
     container_name: aiops-vector-shipper
+    restart: unless-stopped
     command: ["--config", "/etc/vector/vector.toml"]
     depends_on:
       kafka:

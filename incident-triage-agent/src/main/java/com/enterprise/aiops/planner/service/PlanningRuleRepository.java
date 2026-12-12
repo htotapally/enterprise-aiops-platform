@@ -1,4 +1,3 @@
-// incident-triage-agent/src/main/java/com/enterprise/aiops/planner/service/PlanningRuleRepository.java
 package com.enterprise.aiops.planner.service;
 
 import jakarta.annotation.PostConstruct;
@@ -58,12 +57,25 @@ public class PlanningRuleRepository {
     }
 
     public String renderActiveRulesBlock() {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-            SELECT rule_code, rule_text
-              FROM planner_rule_catalog
-             WHERE enabled = TRUE
-             ORDER BY priority ASC, observation_count DESC, rule_code ASC
-            """);
+        return renderActiveRulesBlockForStack("java-spring");
+    }
+
+    public String renderActiveRulesBlockForStack(String stackTag) {
+        boolean isDotnet = "dotnet-aspnet".equalsIgnoreCase(stackTag);
+        String sql = isDotnet
+            ? """
+              SELECT rule_code, rule_text
+                FROM planner_rule_catalog
+               WHERE enabled = TRUE AND stack_tag = 'dotnet-aspnet'
+               ORDER BY priority ASC, observation_count DESC, rule_code ASC
+              """
+            : """
+              SELECT rule_code, rule_text
+                FROM planner_rule_catalog
+               WHERE enabled = TRUE AND stack_tag <> 'dotnet-aspnet'
+               ORDER BY priority ASC, observation_count DESC, rule_code ASC
+              """;
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql);
         List<String> lines = new ArrayList<>();
         int idx = 1;
         for (Map<String, Object> row : rows) {
