@@ -1,0 +1,23 @@
+{
+  "groupName": "dotnet-test-synthesis",
+  "rules": [
+    {
+      "code": "DOTNET-TEST-01",
+      "stackTag": "dotnet-test-synthesis",
+      "priority": 100,
+      "text": "For every target C# class `<ClassName>`, generate a unified 4-class xUnit hierarchy: (1) `public abstract class Abstract<ClassName>ContractTests` containing all `[Fact]`/`[Theory]` behavioral assertions and `protected abstract <ClassName> CreateSut()` / `SeedState(...)` hooks; (2) `public sealed class <ClassName>PureMockTests : Abstract<ClassName>ContractTests` injecting Moq/NSubstitute mocks into the real `<ClassName>` constructor; (3) `public sealed class <ClassName>StubTests : Abstract<ClassName>ContractTests` injecting stateful in-memory fake collaborators; and (4) `public sealed class <ClassName>IntegrationTests : Abstract<ClassName>ContractTests, IAsyncLifetime` wiring `ServiceCollection` / `WebApplicationFactory` with `Testcontainers`."
+    },
+    {
+      "code": "DOTNET-TEST-02",
+      "stackTag": "dotnet-test-synthesis",
+      "priority": 110,
+      "text": "NEVER mock `<ClassName>` (the System Under Test) in any C# test tier—always instantiate the real `<ClassName>` via constructor DI so business logic remains step-through debuggable. `Abstract<ClassName>ContractTests` MUST have ZERO `Moq` or `NSubstitute` using directives."
+    },
+    {
+      "code": "DOTNET-TEST-03",
+      "stackTag": "dotnet-test-synthesis",
+      "priority": 120,
+      "text": "Ensure every generated `.cs` test file uses file-scoped namespaces, explicit using directives, and passes `dotnet test` cleanly inside isolated `/tmp/dotnet-artifacts/<hash>` output paths."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+server:
+  port: ${SERVER_PORT:8094}
+
+spring:
+  application:
+    name: test-synthesis-agent
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://host.docker.internal:5433/microservice_metrics}
+    username: ${POSTGRES_USER:metrics_writer}
+    password: ${POSTGRES_PASSWORD:writer_pass}
+    driver-class-name: org.postgresql.Driver
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8180/realms/aiops/protocol/openid-connect/certs}
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      type: w3c
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://docker.internal}
+
+test-synthesis:
+  allowed-roots: ${SYNTHESIS_ALLOWED_ROOTS:/repos,/workspaces,/tmp}
+  bifrost:
+    base-url: ${BIFROST_BASE_URL:http://docker.internal}
+    virtual-key: ${BIFROST_VIRTUAL_KEY:}
+    model: ${SYNTHESIS_MODEL:nimo/qwen2.5-coder-14b-cpu:latest}
+    timeout-seconds: ${SYNTHESIS_TIMEOUT_SECONDS:600}
+  downstream:
+    registry-base-url: ${REGISTRY_BASE_URL:http://aiops-governance-coordinator:8089}
+    transformer-a2a-url: ${TRANSFORMER_A2A_URL:http://ast-code-transformer-agent:8086/a2a}
+    verifier-mcp-url: ${VERIFIER_MCP_URL:http://build-verifier-service:8087/mcp}
+  rules:
+    seed-location-pattern: "classpath*:rules/*.json"
+    blueprint-location-pattern: "classpath*:blueprints/**/*.txt"
+    default-profile: "java-test-synthesis"
+    stack-tag-profiles:
+      java-test-synthesis:
+        - "java-spring"
+        - "archunit"
+        - "logging"
+        - "clean-code"
+        - "java-test-synthesis"
+      dotnet-test-synthesis:
+        - "dotnet-aspnet"
+        - "clean-code"
+        - "dotnet-test-synthesis"

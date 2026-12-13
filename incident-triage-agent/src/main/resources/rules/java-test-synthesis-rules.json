@@ -1,0 +1,53 @@
+{
+  "groupName": "java-test-synthesis",
+  "rules": [
+    {
+      "code": "TEST-01",
+      "stackTag": "java-test-synthesis",
+      "priority": 100,
+      "text": "For every target class `<ClassName>`, generate a unified 4-class test hierarchy under `src/test/java/<basePackagePath>/...`: (1) `public abstract class Abstract<ClassName>ContractTest` defining all `@Test` scenarios, behavioral assertions, and `protected abstract <ClassName> createSut()` / `seedState(...)` hooks; (2) `class <ClassName>PureMockTest extends Abstract<ClassName>ContractTest` wiring Mockito mocks into the real `<ClassName>` constructor; (3) `class <ClassName>StubTest extends Abstract<ClassName>ContractTest` wiring stateful in-memory fake collaborators (e.g., `ConcurrentHashMap`-backed fakes or H2 in-memory SQL); and (4) `@SpringBootTest @Testcontainers class <ClassName>IntegrationTest extends Abstract<ClassName>ContractTest` wiring the real Spring DI context with `@ServiceConnection` Testcontainers."
+    },
+    {
+      "code": "TEST-02",
+      "stackTag": "java-test-synthesis",
+      "priority": 110,
+      "text": "NEVER mock `<ClassName>` (the System Under Test) in any tier—always instantiate the real `<ClassName>` so business logic remains step-through debuggable. `Abstract<ClassName>ContractTest` MUST contain ZERO `org.mockito.*` imports and assert observable state/outputs rather than mock interaction counts."
+    },
+    {
+      "code": "TEST-03",
+      "stackTag": "java-test-synthesis",
+      "priority": 120,
+      "text": "Enforce strict Dependency Injection: `<ClassName>PureMockTest` and `<ClassName>StubTest` MUST instantiate `<ClassName>` via its public constructor (never reflection or `@InjectMocks` field hacking), while `<ClassName>IntegrationTest` MUST inject the Spring-managed `<ClassName>` bean via constructor or `@Autowired` test field."
+    },
+    {
+      "code": "TEST-04",
+      "stackTag": "java-test-synthesis",
+      "priority": 130,
+      "text": "Stage test verification gates explicitly: Step 1 creates `Abstract<ClassName>ContractTest` with `\"gate\": \"compile\"`; Step 2 creates `<ClassName>PureMockTest` and `<ClassName>StubTest` with `\"gate\": \"test\"`; Step 3 creates `<ClassName>IntegrationTest` with `\"gate\": \"integration-test\"`."
+    },
+    {
+      "code": "TEST-05",
+      "stackTag": "java-test-synthesis",
+      "priority": 140,
+      "text": "Annotate every concrete test subclass with `@RunOnTestTier` from `com.enterprise.aiops.testing` (`@RunOnTestTier(TestTier.PURE_MOCK)` on `*PureMockTest`, `@RunOnTestTier(TestTier.STUB)` on `*StubTest`, and `@RunOnTestTier(TestTier.INTEGRATION)` placed FIRST above `@SpringBootTest` and `@Testcontainers` on `*IntegrationTest`) so CI pipelines execute fast pure-mock tests by default while stub and container tiers run on demand via `-Daiops.test.tiers=all`."
+    },
+    {
+      "code": "TEST-06",
+      "stackTag": "java-test-synthesis",
+      "priority": 150,
+      "text": "Inside `<ClassName>IntegrationTest`, declare a minimal nested `@SpringBootConfiguration @EnableAutoConfiguration @EnableConfigurationProperties(...) @Import(<ClassName>.class) static class TestSliceConfig {}` so `@SpringBootTest` boots an isolated DI slice without needing the main `@SpringBootApplication` class or external OAuth2/Kafka/Bifrost servers."
+    },
+    {
+      "code": "TEST-07",
+      "stackTag": "java-test-synthesis",
+      "priority": 160,
+      "text": "When generating SQL DDL or upsert queries for repository classes tested against both H2 (`*StubTest`) and PostgreSQL (`*IntegrationTest`), use standard ANSI SQL (`TIMESTAMP WITH TIME ZONE` instead of `TIMESTAMPTZ`, and `MERGE INTO ... USING (VALUES ...) ON ... WHEN MATCHED / WHEN NOT MATCHED` instead of vendor-specific `ON CONFLICT`) so identical SQL runs cleanly across both tiers."
+    },
+    {
+      "code": "TEST-08",
+      "stackTag": "java-test-synthesis",
+      "priority": 170,
+      "text": "In `*PureMockTest`, inject and mock higher-level Spring templates or client interfaces (such as `NamedParameterJdbcTemplate`, `KafkaTemplate`, or `RestClient`) via a package-private constructor rather than building fragile JDBC `PreparedStatement`/`ResultSet` dynamic proxies."
+    }
+  ]
+}

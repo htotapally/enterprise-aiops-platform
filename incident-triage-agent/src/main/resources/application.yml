@@ -31,3 +31,29 @@ planner:
   transformer:
     a2a-url: ${TRANSFORMER_A2A_URL:http://ast-code-transformer-agent:8080/a2a}
     timeout-seconds: ${TRANSFORMER_TIMEOUT_SECONDS:1800}
+    rules:
+      seed-location-pattern: "classpath*:rules/*.json"
+      default-profile: "java-spring"
+      stack-tag-profiles:
+        java-spring:
+          - "java-spring"
+          - "archunit"
+          - "jdbc"
+          - "java-records"
+          - "logging"
+          - "gates"
+          - "collaborators"
+          - "clean-code"
+        dotnet-aspnet:
+          - "dotnet-aspnet"
+          - "clean-code"
+        java-test-synthesis:
+          - "java-spring"
+          - "archunit"
+          - "logging"
+          - "clean-code"
+          - "java-test-synthesis"
+        dotnet-test-synthesis:
+          - "dotnet-aspnet"
+          - "clean-code"
+          - "dotnet-test-synthesis"

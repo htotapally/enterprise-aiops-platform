@@ -20,6 +20,13 @@
       "protocol": "A2A",
       "baseUrl": "http://ast-code-transformer-agent:8080",
       "endpoint": "/a2a"
-    }
+    },
+	"testSynthesizer": {
+	  "protocol": "MCP",
+	  "baseUrl": "http://mcp-bifrost-gateway:8080",
+	  "endpoint": "/mcp/testsynthesizer",
+	  "directRestUrl": "http://test-synthesis-agent:8094/api/v1/tests/synthesize",
+	  "toolName": "testsynthesizer-synthesize_tests"
+	}	
   }
 }

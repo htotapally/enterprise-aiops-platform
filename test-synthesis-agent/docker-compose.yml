@@ -1,0 +1,41 @@
+services:
+  test-synthesis-agent:
+    build:
+      context: ..
+      dockerfile: test-synthesis-agent/Dockerfile
+    container_name: test-synthesis-agent
+    ports:
+      - "8094:8094"
+    environment:
+      SERVER_PORT: "8094"
+      POSTGRES_URL: jdbc:postgresql://host.docker.internal:5433/microservice_metrics
+      POSTGRES_USER: metrics_writer
+      POSTGRES_PASSWORD: writer_pass
+      KEYCLOAK_JWKS_URI: http://aiops-keycloak:8080/realms/aiops/protocol/openid-connect/certs
+      BIFROST_BASE_URL: http://mcp-bifrost-gateway:8080
+      BIFROST_VIRTUAL_KEY: ""
+      SYNTHESIS_MODEL: ollama/qwen2.5-coder-14b-16k
+      REGISTRY_BASE_URL: http://aiops-governance-coordinator:8089
+      TRANSFORMER_A2A_URL: http://ast-code-transformer-agent:8080/a2a
+      VERIFIER_MCP_URL: http://build-verifier-service:8082/mcp
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://host.docker.internal:3000/api/public/otel/v1/traces
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      SYNTHESIS_ALLOWED_ROOTS: /repos,/workspaces,/tmp
+    volumes:
+      - C:/Users/htota/mcp:/workspaces
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - enterprise-aiops-platform_default
+      - aiops-governance-orchestrator_default
+      - mcp_default
+    restart: unless-stopped
+
+networks:
+  enterprise-aiops-platform_default:
+    external: true
+  aiops-governance-orchestrator_default:
+    external: true
+  mcp_default:
+    external: true

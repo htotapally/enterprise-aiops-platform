@@ -1,0 +1,53 @@
+{
+  "groupName": "core-remediation",
+  "rules": [
+    {
+      "code": "PLAN-01",
+      "stackTag": "java-spring",
+      "priority": 10,
+      "text": "Every file that must be CREATED (e.g., new @Repository classes, new JUnit 5 test classes) or MODIFIED MUST be explicitly listed in `steps[].targets` and have a detailed entry in `steps[].instructions`."
+    },
+    {
+      "code": "PLAN-02",
+      "stackTag": "archunit",
+      "priority": 20,
+      "text": "Package placement MUST follow ArchUnit layer conventions: `@Repository` classes MUST be placed in `<basePackage>.repository` (`src/main/java/<basePackagePath>/repository/<Name>Repository.java`), NEVER in `..legacy..`. `@Service` classes stay in their existing package (`..legacy..` or `..service..`). Test classes MUST mirror the package of the class under test under `src/test/java/<basePackagePath>/...`."
+    },
+    {
+      "code": "PLAN-03",
+      "stackTag": "jdbc",
+      "priority": 30,
+      "text": "Inspect `pom.xml` and existing `@Value` properties BEFORE choosing JDBC APIs: if no `DataSource` / `spring-boot-starter-jdbc` bean is configured, forbid `JdbcTemplate` and `DataSource` and use constructor-injected `@Value(\"${app.db.url}\") String dbUrl, @Value(\"${app.db.user}\") String dbUser, @Value(\"${app.db.password}\") String dbPassword` with `DriverManager.getConnection(dbUrl, dbUser, dbPassword)` inside the `@Repository` class."
+    },
+    {
+      "code": "PLAN-04",
+      "stackTag": "java-records",
+      "priority": 40,
+      "text": "Do NOT overwrite existing domain records/DTOs (such as `OrderSummary`) unless required; reference their exact top-level package and ALWAYS include the exact canonical constructor signature and parameter types (e.g., `com.example.demo.model.OrderSummary(long id, String region, double amount)`) in that file's `instructions`."
+    },
+    {
+      "code": "PLAN-05",
+      "stackTag": "logging",
+      "priority": 50,
+      "text": "Every class that logs MUST declare its own `private static final Logger log = LoggerFactory.getLogger(<ClassName>.class);` (never reference another class's `logger` field, `System.out`, or `printStackTrace()`)."
+    },
+    {
+      "code": "PLAN-06",
+      "stackTag": "gates",
+      "priority": 60,
+      "text": "Step 1 MUST contain all production `src/main/java/...` files with `\"gate\": \"compile\"`. Step 2 MUST contain the JUnit 5 + Mockito test file(s) under `src/test/java/...` with `\"gate\": \"test\"`."
+    },
+    {
+      "code": "PLAN-07",
+      "stackTag": "collaborators",
+      "priority": 70,
+      "text": "Whenever File A calls a newly extracted method on File B, explicitly specify the EXACT public method name, parameter list, and return type (e.g., `public List<OrderSummary> findOrdersByRegion(String region)`) in BOTH files' `instructions` so callers and callees match 100%."
+    },
+    {
+      "code": "PLAN-08",
+      "stackTag": "clean-code",
+      "priority": 80,
+      "text": "Avoid multi-branch `if/else` or `switch` ladders for value mapping, routing, or strategy dispatch; use immutable lookup maps (`Map.of(...)` in Java, `FrozenDictionary` / `Dictionary` in C#) with `getOrDefault` / `TryGetValue` fallbacks instead."
+    }
+  ]
+}
